@@ -4,12 +4,97 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mes plateformes</title>
-<link rel="stylesheet" href="style.css">
+<style>
+@font-face { font-family: Marianne; font-weight: 400; font-display: swap;
+  src: url(https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.12.1/dist/fonts/Marianne-Regular.woff2); }
+@font-face { font-family: Marianne; font-weight: 700; font-display: swap;
+  src: url(https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.12.1/dist/fonts/Marianne-Bold.woff2); }
+:root { --bleu: #000091; --rouge: #e1000f; --info: #0063cb; --texte: #161616;
+  --gris: #f6f6f6; --bord: #dddddd; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Marianne, Arial, sans-serif; color: var(--texte); background: #fff;
+  line-height: 1.55; min-height: 100vh; display: flex; flex-direction: column; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid #0a76f6; outline-offset: 2px; }
+.entete { display: flex; gap: .85rem; align-items: center; padding: 1.4rem 1.5rem 1.1rem;
+  border-bottom: 1px solid var(--bord); box-shadow: 0 4px 12px rgba(0,0,18,.1); position: relative; }
+.logo { background: var(--bleu); color: #fff; font-weight: 700; padding: .65rem .7rem; }
+main { flex: 1; width: 100%; max-width: 70rem; margin: 0 auto; padding: 2rem 1rem; }
+h1 { font-size: 2rem; line-height: 1.2; margin-bottom: 1.5rem; }
+h1::after { content: ""; display: block; width: 4rem; height: 4px; margin-top: .6rem; background: var(--bleu); }
+h2 { color: var(--bleu); font-size: 1.2rem; margin: .5rem 0; }
+p { margin-bottom: .75rem; }
+.info { display: flex; border: 1px solid var(--info); margin-bottom: 1.5rem; }
+.info::before { content: "!"; flex: 0 0 2.6rem; text-align: center; padding-top: .8rem;
+  background: var(--info); color: #fff; font-weight: 700; font-size: 1.3rem; }
+.info p { margin: 0; padding: .9rem 1rem; }
+.carte { border: 1px solid var(--bord); border-bottom: 4px solid var(--bleu); padding: 1.25rem; margin-bottom: 1rem; }
+.carte.urgent { border-bottom-color: var(--rouge); }
+.badge { background: #e8edff; color: var(--info); border-radius: .25rem; padding: .1rem .5rem;
+  font-size: .8rem; font-weight: 700; }
+.urgent .badge { background: var(--rouge); color: #fff; }
+.btn { font: inherit; background: var(--bleu); color: #fff; border: 1px solid var(--bleu);
+  padding: .5rem 1rem; cursor: pointer; }
+.btn:hover { background: #1212ff; }
+.btn.secondaire { background: #fff; color: var(--bleu); }
+input, select, textarea { font: inherit; width: 100%; padding: .55rem .75rem; margin-bottom: 1rem;
+  background: #eee; border: 0; border-radius: .25rem .25rem 0 0; box-shadow: inset 0 -2px 0 #3a3a3a; }
+input[type=checkbox], input[type=radio] { width: auto; margin-right: .4rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border-bottom: 1px solid var(--bord); padding: .6rem; text-align: left; }
+th { background: var(--gris); }
+footer { border-top: 2px solid var(--bleu); padding: 1.5rem; text-align: center; font-weight: 700; }
+@media (max-width: 640px) { h1 { font-size: 1.6rem; } table { display: block; overflow-x: auto; } }
+
+/* Ajouts */
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
+.carte { display: flex; flex-direction: column; align-items: flex-start; margin: 0; overflow-wrap: anywhere; }
+.carte img { width: 100%; aspect-ratio: 16/9; object-fit: contain; background: var(--gris); margin-bottom: .75rem; }
+a.btn { text-decoration: none; display: inline-block; margin-top: auto; }
+.actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .75rem; }
+.btn.secondaire:hover { background: var(--gris); }
+.lien-admin { display: block; margin: .75rem auto 0; background: none; border: 0; font: inherit;
+  font-weight: 400; text-decoration: underline; color: var(--bleu); cursor: pointer; }
+.barre { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center;
+  padding: .75rem 1rem; background: var(--gris); border-bottom: 2px solid var(--bleu); }
+.construction [contenteditable] { outline: 1px dashed var(--info); cursor: text; min-width: 2rem; }
+.construction [contenteditable]:focus { outline: 2px solid var(--bleu); background: #fff; color: var(--texte); }
+[data-k], .editable { white-space: pre-wrap; }
+dialog { margin: auto; width: min(94vw, 28rem); padding: 1.5rem; border: 0; border-top: 4px solid var(--bleu); }
+dialog::backdrop { background: rgba(0,0,18,.6); }
+.erreur { color: var(--rouge); }
+
+/* Tuiles cliquables */
+.carte { position: relative; align-items: center; text-align: center; padding: 2rem 1.5rem 3.5rem; }
+.carte h2 { font-size: 1.3rem; }
+.carte img { aspect-ratio: auto; height: 7rem; background: none; margin-bottom: 1rem; }
+.carte a.btn, .carte span.btn { background: none; border: 0; color: var(--bleu); font-weight: 700; padding: 0; }
+.carte a.btn::after { content: ""; position: absolute; inset: 0; }
+.carte .btn::before { content: "→"; position: absolute; right: 1.25rem; bottom: 1rem; font-size: 1.5rem; }
+.carte:has(a.btn:hover) { background: var(--gris); }
+.carte:has(a.btn:focus-visible) { outline: 2px solid #0a76f6; outline-offset: 2px; }
+.carte .actions { justify-content: center; margin-top: 1rem; }
+
+/* Ouverture dans le site */
+.cadre { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; background: #fff; }
+.cadre iframe { flex: 1; width: 100%; border: 0; }
+.cadre a.btn { margin: 0; }
+
+/* Messages */
+.info .corps { flex: 1; padding: .9rem 1rem; }
+.info .corps h2 { margin: 0; color: var(--texte); }
+.info .corps p { padding: 0; }
+.info.attention { border-color: #b34000; }
+.info.attention::before { background: #b34000; }
+.info.alerte { border-color: var(--rouge); }
+.info.alerte::before { background: var(--rouge); }
+</style>
 </head>
 <body>
 <div class="barre" id="barre" hidden>
   <button class="btn" id="bMode"></button>
   <button class="btn secondaire" id="bAjout">Ajouter une plateforme</button>
+  <button class="btn secondaire" id="bMsg">Ajouter un message</button>
   <button class="btn" id="bSave">Enregistrer</button>
   <button class="btn secondaire" id="bQuit">Quitter</button>
   <span id="etat" role="status"></span>
@@ -17,10 +102,11 @@
 <header class="entete"><span class="logo" data-k="logo"></span><div><strong data-k="college"></strong><br><span data-k="ville"></span></div></header>
 <main>
   <h1 data-k="titre"></h1>
+  <div id="messages"></div>
   <div class="info" id="info"><p data-k="info"></p></div>
   <div class="grille" id="grille"></div>
 </main>
-<footer><span data-k="pied"></span><button class="lien-admin" id="bAdmin">Panel admin</button></footer>
+<footer><span data-k="pied"></span><button class="lien-admin" id="bAdmin">Panel admin</button><small>Version 3</small></footer>
 
 <dialog id="dLogin">
   <form id="fLogin">
@@ -37,8 +123,16 @@
   <form id="fSite">
     <h2>Plateforme</h2>
     <label>Nom<input id="nom" required></label>
-    <label>Adresse du site<input type="url" id="url" placeholder="https://" required></label>
+    <label>Adresse du site<input type="url" id="url" placeholder="https://"></label>
     <label>Description<textarea id="desc" rows="3"></textarea></label>
+    <label>Mot de passe d’accès (facultatif)<input type="password" id="pass" autocomplete="new-password"></label>
+    <p>Plateforme déjà protégée : laissez l’adresse et le mot de passe vides pour les garder. Pour changer l’un, saisissez les deux.</p>
+    <label><input type="checkbox" id="sansPass">Retirer la protection (saisir l’adresse)</label>
+    <label>Ouverture<select id="mode">
+      <option value="dehors">Hors du site (nouvel onglet)</option>
+      <option value="dedans">Dans le site</option>
+      <option value="choix">Au choix de l’utilisateur</option>
+    </select></label>
     <label>Catégorie<input id="cat" placeholder="Élèves, Professeurs…"></label>
     <label>Illustration<input type="file" id="img" accept="image/*"></label>
     <label><input type="checkbox" id="sansImg">Retirer l’illustration</label>
@@ -52,6 +146,43 @@
     <button type="button" class="btn secondaire" onclick="dSite.close()">Annuler</button></div>
   </form>
 </dialog>
+
+<dialog id="dChoix">
+  <h2>Comment ouvrir la plateforme ?</h2>
+  <div class="actions"><button class="btn" id="bDedans">Dans le site</button>
+  <button class="btn" id="bDehors">Nouvel onglet</button>
+  <button class="btn secondaire" onclick="dChoix.close()">Annuler</button></div>
+</dialog>
+
+<dialog id="dPass">
+  <form id="fPass">
+    <h2>Accès protégé</h2>
+    <label>Mot de passe<input type="password" id="saisie" required></label>
+    <p class="erreur" id="errPass" role="alert"></p>
+    <div class="actions"><button class="btn">Valider</button>
+    <button type="button" class="btn secondaire" onclick="dPass.close()">Annuler</button></div>
+  </form>
+</dialog>
+
+<dialog id="dMsg">
+  <form id="fMsg">
+    <h2>Message</h2>
+    <label>Type<select id="mType"><option value="">Information</option><option value="attention">Attention</option><option value="alerte">Alerte urgente</option></select></label>
+    <label>Titre<input id="mTitre" required></label>
+    <label>Texte<textarea id="mTexte" rows="3"></textarea></label>
+    <div class="actions"><button class="btn">Valider</button>
+    <button type="button" class="btn secondaire" onclick="dMsg.close()">Annuler</button></div>
+  </form>
+</dialog>
+
+<div class="cadre" id="cadre" hidden>
+  <div class="barre">
+    <button class="btn" id="bRetour">← Retour</button>
+    <a class="btn secondaire" id="lienCadre" target="_blank" rel="noopener">Ouvrir dans un nouvel onglet</a>
+    <span>Page vide ? Utilisez le nouvel onglet.</span>
+  </div>
+  <iframe id="vue" title="Plateforme" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"></iframe>
+</div>
 
 <script>
 /* ===== À REMPLIR AVEC FIREBASE ===== */
@@ -124,12 +255,15 @@ function afficher() {
   $("bAdmin").hidden = admin;
   $("bMode").textContent = edition ? "Voir le résultat" : "Modifier librement";
 
+  afficherMessages();
+
   $("grille").replaceChildren(...data.sites.map((s, i) => {
     const bloque = estBloque(s);
     const c = creer("article", bloque ? "carte urgent" : "carte");
     if (bloque) { const b = creer("span", "badge"); b.textContent = "Indisponible"; c.append(b); }
     if (s.img) { const im = creer("img"); im.src = s.img; im.alt = ""; c.append(im); }
     if (s.cat || edition) c.append(texte(creer("span", "badge"), s.cat, v => s.cat = v));
+    if (s.secret) { const b = creer("span", "badge"); b.textContent = "Accès protégé"; c.append(b); }
     c.append(texte(creer("h2"), s.nom, v => s.nom = v));
     c.append(texte(creer("p"), s.desc, v => s.desc = v));
     if (bloque) c.append(texte(creer("p"), s.msg || "Plateforme temporairement indisponible.", v => s.msg = v));
@@ -138,7 +272,16 @@ function afficher() {
     }
     const lib = texte(creer("span"), s.bouton || "Ouvrir", v => s.bouton = v);
     const a = creer(edition || bloque ? "span" : "a", "btn");
-    a.onclick = e => { if (estBloque(s)) { e.preventDefault(); afficher(); } };
+    a.onclick = e => {
+      if (estBloque(s)) { e.preventDefault(); return afficher(); }
+      if (edition) return;
+      if (s.secret) { e.preventDefault(); return demanderPass(s); }
+      if (!a.href || !s.mode || s.mode === "dehors") return;
+      e.preventDefault();
+      if (s.mode === "dedans") return ouvrirDedans(s.url);
+      lancer(s.url, "choix");
+    };
+    if (!edition && !bloque && s.secret) { a.tabIndex = 0; a.onkeydown = e => { if (e.key === "Enter") a.click(); }; }
     if (!edition && !bloque && /^https?:\/\//i.test(s.url)) { a.href = s.url; a.target = "_blank"; a.rel = "noopener"; }
     a.append(lib); if (edition || !bloque) c.append(a);
     if (edition) {
@@ -156,12 +299,89 @@ function afficher() {
   }));
 }
 
+/* Chiffrement : l'adresse protégée n'est jamais enregistrée en clair */
+const b64 = o => btoa(String.fromCharCode(...new Uint8Array(o)));
+const octets = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function cle(pass, sel) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: sel, iterations: 250000, hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function chiffrer(url, pass) {
+  const sel = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const txt = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await cle(pass, sel), new TextEncoder().encode(url));
+  return { sel: b64(sel), iv: b64(iv), txt: b64(txt) };
+}
+async function dechiffrer(x, pass) {
+  const clair = await crypto.subtle.decrypt({ name: "AES-GCM", iv: octets(x.iv) }, await cle(pass, octets(x.sel)), octets(x.txt));
+  return new TextDecoder().decode(clair);
+}
+
+function lancer(url, mode = "dehors") {
+  $("bDedans").hidden = mode === "dehors";
+  $("bDehors").hidden = mode === "dedans";
+  $("bDedans").onclick = () => { $("dChoix").close(); ouvrirDedans(url); };
+  $("bDehors").onclick = () => { $("dChoix").close(); window.open(url, "_blank", "noopener"); };
+  $("dChoix").showModal();
+}
+
+function demanderPass(s) {
+  $("fPass").reset(); $("errPass").textContent = "";
+  $("fPass").onsubmit = async e => {
+    e.preventDefault();
+    let url;
+    try { url = await dechiffrer(s.secret, $("saisie").value); }
+    catch (err) { return $("errPass").textContent = "Mot de passe incorrect."; }
+    $("dPass").close();
+    if (!estBloque(s)) lancer(url, s.mode);
+  };
+  $("dPass").showModal();
+}
+
+let messageCourant = null;
+function ouvrirMessage(i) {
+  messageCourant = i;
+  const m = (data.messages || [])[i] || {};
+  $("mType").value = m.type || ""; $("mTitre").value = m.titre || ""; $("mTexte").value = m.texte || "";
+  $("dMsg").showModal();
+}
+$("bMsg").onclick = () => ouvrirMessage(null);
+$("fMsg").onsubmit = e => {
+  e.preventDefault();
+  const m = { type: $("mType").value, titre: $("mTitre").value.trim(), texte: $("mTexte").value.trim() };
+  data.messages = data.messages || [];
+  if (messageCourant === null) data.messages.push(m); else data.messages[messageCourant] = m;
+  $("dMsg").close(); changer(); afficher();
+};
+
+function afficherMessages() {
+  $("messages").replaceChildren(...(data.messages || []).map((m, i) => {
+    const boite = creer("div", "info " + m.type), corps = creer("div", "corps");
+    boite.setAttribute("role", m.type === "alerte" ? "alert" : "note");
+    corps.append(texte(creer("h2"), m.titre, v => m.titre = v), texte(creer("p"), m.texte, v => m.texte = v));
+    if (edition) {
+      const d = creer("div", "actions");
+      d.append(bouton("Modifier", () => ouvrirMessage(i)),
+        bouton("Supprimer", () => { if (confirm("Supprimer ce message ?")) { data.messages.splice(i, 1); changer(); afficher(); } }));
+      corps.append(d);
+    }
+    boite.append(corps);
+    return boite;
+  }));
+}
+
+function ouvrirDedans(url) {
+  $("vue").src = url; $("lienCadre").href = url; $("cadre").hidden = false;
+}
+$("bRetour").onclick = () => { $("cadre").hidden = true; $("vue").src = "about:blank"; };
+
 function ouvrir(i) {
   courant = i;
   const s = data.sites[i] || {};
   $("fSite").reset(); $("errSite").textContent = "";
   for (const k of ["nom", "url", "desc", "cat", "debut", "fin", "msg"]) $(k).value = s[k] || "";
   $("bloque").checked = !!s.bloque;
+  $("mode").value = s.mode || "dehors";
   $("dSite").showModal();
 }
 
@@ -179,13 +399,20 @@ async function reduire(fichier) {
 
 $("fSite").onsubmit = async e => {
   e.preventDefault();
-  if (!/^https?:\/\//i.test($("url").value)) return $("errSite").textContent = "L’adresse doit commencer par https://";
   const debut = $("debut").value, fin = $("fin").value;
   if (debut && !fin) return $("errSite").textContent = "Indiquez la date de fin du blocage.";
   if (debut && fin <= debut) return $("errSite").textContent = "La fin doit être après le début.";
   const s = { ...data.sites[courant] };
+  const url = $("url").value.trim(), pass = $("pass").value;
+  const garder = s.secret && !url && !pass && !$("sansPass").checked;
+  if (!garder && !/^https?:\/\//i.test(url)) return $("errSite").textContent = "Saisissez une adresse commençant par https://";
+  if (!garder && s.secret && !pass && !$("sansPass").checked) return $("errSite").textContent = "Saisissez aussi le mot de passe.";
   for (const k of ["nom", "url", "desc", "cat", "debut", "fin", "msg"]) s[k] = $(k).value.trim();
   s.bloque = $("bloque").checked;
+  s.mode = $("mode").value;
+  if ($("sansPass").checked) delete s.secret;
+  else if (pass) { s.secret = await chiffrer(url, pass); }
+  if (s.secret) delete s.url;
   try {
     if ($("sansImg").checked) s.img = "";
     if ($("img").files[0]) s.img = await reduire($("img").files[0]);
