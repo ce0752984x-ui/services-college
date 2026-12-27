@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mes plateformes</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="barre" id="barre" hidden>
+  <button class="btn" id="bMode"></button>
+  <button class="btn secondaire" id="bAjout">Ajouter une plateforme</button>
+  <button class="btn" id="bSave">Enregistrer</button>
+  <button class="btn secondaire" id="bQuit">Quitter</button>
+  <span id="etat" role="status"></span>
+</div>
+<header class="entete"><span class="logo" data-k="logo"></span><div><strong data-k="college"></strong><br><span data-k="ville"></span></div></header>
+<main>
+  <h1 data-k="titre"></h1>
+  <div class="info" id="info"><p data-k="info"></p></div>
+  <div class="grille" id="grille"></div>
+</main>
+<footer><span data-k="pied"></span><button class="lien-admin" id="bAdmin">Panel admin</button></footer>
+
+<dialog id="dLogin">
+  <form id="fLogin">
+    <h2>Connexion administrateur</h2>
+    <label>Adresse e-mail<input type="email" id="mail" required></label>
+    <label>Mot de passe<input type="password" id="mdp" required></label>
+    <p class="erreur" id="errLogin" role="alert"></p>
+    <div class="actions"><button class="btn">Se connecter</button>
+    <button type="button" class="btn secondaire" onclick="dLogin.close()">Annuler</button></div>
+  </form>
+</dialog>
+
+<dialog id="dSite">
+  <form id="fSite">
+    <h2>Plateforme</h2>
+    <label>Nom<input id="nom" required></label>
+    <label>Adresse du site<input type="url" id="url" placeholder="https://" required></label>
+    <label>Description<textarea id="desc" rows="3"></textarea></label>
+    <label>Catégorie<input id="cat" placeholder="Élèves, Professeurs…"></label>
+    <label>Illustration<input type="file" id="img" accept="image/*"></label>
+    <label><input type="checkbox" id="sansImg">Retirer l’illustration</label>
+    <p class="erreur" id="errSite" role="alert"></p>
+    <div class="actions"><button class="btn">Valider</button>
+    <button type="button" class="btn secondaire" onclick="dSite.close()">Annuler</button></div>
+  </form>
+</dialog>
+
+<script>
+/* ===== À REMPLIR AVEC FIREBASE ===== */
+const API_KEY = "";
+const PROJECT_ID = "";
+/* =================================== */
+
+const DOC = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/site/contenu`;
+const LOCAL = "portail-plateformes";
+const demo = !API_KEY || !PROJECT_ID;
+const $ = id => document.getElementById(id);
+
+let data = {
+  textes: { logo: "RF", college: "Collège Romain Rolland", ville: "Ville", titre: "Nos plateformes",
+    info: "Choisissez la plateforme à ouvrir.", pied: "Liberté · Égalité · Fraternité" },
+  sites: []
+};
+let token = null, admin = false, edition = false, modifie = false, chargeOk = false, courant = null;
+
+function lireLocal() {
+  try { const s = localStorage.getItem(LOCAL); if (s) data = JSON.parse(s); } catch (e) {}
+}
+
+async function charger() {
+  if (demo) { lireLocal(); chargeOk = true; return afficher(); }
+  try {
+    const r = await fetch(DOC + "?key=" + API_KEY, { cache: "no-store" });
+    if (r.ok) data = JSON.parse((await r.json()).fields.json.stringValue);
+    else if (r.status === 404) lireLocal();
+    else throw new Error(r.status);
+    chargeOk = true;
+    afficher();
+  } catch (e) {
+    afficher();
+    document.querySelector('[data-k="info"]').textContent = "Le contenu n’a pas pu être chargé. Rechargez la page.";
+  }
+}
+
+function changer() { modifie = true; $("etat").textContent = "Modifications non enregistrées"; }
+
+function texte(el, valeur, maj) {
+  el.textContent = valeur;
+  el.classList.add("editable");
+  if (edition) {
+    el.setAttribute("contenteditable", "plaintext-only");
+    el.oninput = () => { maj(el.innerText); changer(); };
+  } else el.removeAttribute("contenteditable");
+  return el;
+}
+
+function creer(tag, classe) { const e = document.createElement(tag); if (classe) e.className = classe; return e; }
+
+function bouton(libelle, action) {
+  const b = creer("button", "btn secondaire");
+  b.textContent = libelle; b.onclick = action; return b;
+}
+
+function afficher() {
+  document.body.classList.toggle("construction", edition);
+  document.querySelectorAll("[data-k]").forEach(el =>
+    texte(el, data.textes[el.dataset.k], v => data.textes[el.dataset.k] = v));
+  $("info").hidden = !edition && !data.textes.info.trim();
+  $("barre").hidden = !admin;
+  $("bAdmin").hidden = admin;
+  $("bMode").textContent = edition ? "Voir le résultat" : "Modifier librement";
+
+  $("grille").replaceChildren(...data.sites.map((s, i) => {
+    const c = creer("article", "carte");
+    if (s.img) { const im = creer("img"); im.src = s.img; im.alt = ""; c.append(im); }
+    if (s.cat || edition) c.append(texte(creer("span", "badge"), s.cat, v => s.cat = v));
+    c.append(texte(creer("h2"), s.nom, v => s.nom = v));
+    c.append(texte(creer("p"), s.desc, v => s.desc = v));
+    const lib = texte(creer("span"), s.bouton || "Ouvrir", v => s.bouton = v);
+    const a = creer(edition ? "span" : "a", "btn");
+    if (!edition && /^https?:\/\//i.test(s.url)) { a.href = s.url; a.target = "_blank"; a.rel = "noopener"; }
+    a.append(lib); c.append(a);
+    if (edition) {
+      const d = creer("div", "actions");
+      d.append(bouton("Modifier", () => ouvrir(i)),
+        bouton("Monter", () => { if (i) { data.sites.splice(i - 1, 0, data.sites.splice(i, 1)[0]); changer(); afficher(); } }),
+        bouton("Supprimer", () => { if (confirm("Supprimer « " + s.nom + " » ?")) { data.sites.splice(i, 1); changer(); afficher(); } }));
+      c.append(d);
+    }
+    return c;
+  }));
+}
+
+function ouvrir(i) {
+  courant = i;
+  const s = data.sites[i] || {};
+  $("fSite").reset(); $("errSite").textContent = "";
+  for (const k of ["nom", "url", "desc", "cat"]) $(k).value = s[k] || "";
+  $("dSite").showModal();
+}
+
+/* Réduit l'image pour qu'elle tienne dans la base de données */
+async function reduire(fichier) {
+  const image = await createImageBitmap(fichier);
+  const k = Math.min(1, 480 / image.width, 480 / image.height);
+  const c = creer("canvas");
+  c.width = Math.round(image.width * k); c.height = Math.round(image.height * k);
+  const x = c.getContext("2d");
+  x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(image, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", .75);
+}
+
+$("fSite").onsubmit = async e => {
+  e.preventDefault();
+  if (!/^https?:\/\//i.test($("url").value)) return $("errSite").textContent = "L’adresse doit commencer par https://";
+  const s = { ...data.sites[courant] };
+  for (const k of ["nom", "url", "desc", "cat"]) s[k] = $(k).value.trim();
+  try {
+    if ($("sansImg").checked) s.img = "";
+    if ($("img").files[0]) s.img = await reduire($("img").files[0]);
+  } catch (err) { return $("errSite").textContent = "Image illisible. Essayez un fichier JPG ou PNG."; }
+  if (courant === null) data.sites.push(s); else data.sites[courant] = s;
+  $("dSite").close(); changer(); afficher();
+};
+
+$("bAdmin").onclick = () => {
+  if (demo) { admin = edition = true; $("etat").textContent = "Mode test (sans Firebase)"; return afficher(); }
+  $("dLogin").showModal();
+};
+
+$("fLogin").onsubmit = async e => {
+  e.preventDefault();
+  $("errLogin").textContent = "";
+  try {
+    const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + API_KEY, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: $("mail").value, password: $("mdp").value, returnSecureToken: true })
+    });
+    if (!r.ok) throw new Error();
+    token = (await r.json()).idToken;
+  } catch (err) { return $("errLogin").textContent = "Connexion impossible. Vérifiez l’e-mail et le mot de passe."; }
+  $("mdp").value = ""; $("dLogin").close();
+  admin = edition = true; afficher();
+};
+
+$("bSave").onclick = async () => {
+  if (!chargeOk) return $("etat").textContent = "Contenu non chargé : rechargez la page avant de modifier.";
+  const json = JSON.stringify(data);
+  if (new Blob([json]).size > 900000) return $("etat").textContent = "Trop d’images : retirez-en une.";
+  $("etat").textContent = "Enregistrement…";
+  try {
+    if (demo) localStorage.setItem(LOCAL, json);
+    else {
+      const r = await fetch(DOC, { method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ fields: { json: { stringValue: json } } }) });
+      if (r.status === 401 || r.status === 403) {
+        $("etat").textContent = "Accès refusé : reconnectez-vous puis enregistrez.";
+        return $("dLogin").showModal();
+      }
+      if (!r.ok) throw new Error();
+    }
+    modifie = false; $("etat").textContent = "Enregistré";
+  } catch (e) { $("etat").textContent = "Échec de l’enregistrement. Réessayez."; }
+};
+
+$("bMode").onclick = () => { edition = !edition; afficher(); };
+$("bAjout").onclick = () => ouvrir(null);
+$("bQuit").onclick = () => location.reload();
+window.onbeforeunload = e => { if (modifie) e.preventDefault(); };
+
+charger();
+</script>
+</body>
+</html>
