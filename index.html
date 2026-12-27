@@ -42,6 +42,11 @@
     <label>Catégorie<input id="cat" placeholder="Élèves, Professeurs…"></label>
     <label>Illustration<input type="file" id="img" accept="image/*"></label>
     <label><input type="checkbox" id="sansImg">Retirer l’illustration</label>
+    <label><input type="checkbox" id="bloque">Bloquer maintenant (jusqu’à déblocage)</label>
+    <p>Ou blocage automatique :</p>
+    <label>Du (vide = tout de suite)<input type="datetime-local" id="debut"></label>
+    <label>Au<input type="datetime-local" id="fin"></label>
+    <label>Message de blocage<input id="msg" placeholder="Plateforme temporairement indisponible."></label>
     <p class="erreur" id="errSite" role="alert"></p>
     <div class="actions"><button class="btn">Valider</button>
     <button type="button" class="btn secondaire" onclick="dSite.close()">Annuler</button></div>
@@ -74,6 +79,7 @@ async function charger() {
   if (demo) { lireLocal(); chargeOk = true; return afficher(); }
   try {
     const r = await fetch(DOC + "?key=" + API_KEY, { cache: "no-store" });
+    if (admin && chargeOk) return;
     if (r.ok) data = JSON.parse((await r.json()).fields.json.stringValue);
     else if (r.status === 404) lireLocal();
     else throw new Error(r.status);
@@ -104,6 +110,11 @@ function bouton(libelle, action) {
   b.textContent = libelle; b.onclick = action; return b;
 }
 
+function estBloque(s) {
+  const t = Date.now();
+  return !!s.bloque || (!!s.fin && t < new Date(s.fin) && (!s.debut || t >= new Date(s.debut)));
+}
+
 function afficher() {
   document.body.classList.toggle("construction", edition);
   document.querySelectorAll("[data-k]").forEach(el =>
@@ -114,18 +125,29 @@ function afficher() {
   $("bMode").textContent = edition ? "Voir le résultat" : "Modifier librement";
 
   $("grille").replaceChildren(...data.sites.map((s, i) => {
-    const c = creer("article", "carte");
+    const bloque = estBloque(s);
+    const c = creer("article", bloque ? "carte urgent" : "carte");
+    if (bloque) { const b = creer("span", "badge"); b.textContent = "Indisponible"; c.append(b); }
     if (s.img) { const im = creer("img"); im.src = s.img; im.alt = ""; c.append(im); }
     if (s.cat || edition) c.append(texte(creer("span", "badge"), s.cat, v => s.cat = v));
     c.append(texte(creer("h2"), s.nom, v => s.nom = v));
     c.append(texte(creer("p"), s.desc, v => s.desc = v));
+    if (bloque) c.append(texte(creer("p"), s.msg || "Plateforme temporairement indisponible.", v => s.msg = v));
+    if (edition && !bloque && s.fin && new Date(s.fin) > Date.now()) {
+      const prevu = creer("p"); prevu.textContent = "Blocage programmé le " + new Date(s.debut).toLocaleString("fr-FR"); c.append(prevu);
+    }
     const lib = texte(creer("span"), s.bouton || "Ouvrir", v => s.bouton = v);
-    const a = creer(edition ? "span" : "a", "btn");
-    if (!edition && /^https?:\/\//i.test(s.url)) { a.href = s.url; a.target = "_blank"; a.rel = "noopener"; }
-    a.append(lib); c.append(a);
+    const a = creer(edition || bloque ? "span" : "a", "btn");
+    a.onclick = e => { if (estBloque(s)) { e.preventDefault(); afficher(); } };
+    if (!edition && !bloque && /^https?:\/\//i.test(s.url)) { a.href = s.url; a.target = "_blank"; a.rel = "noopener"; }
+    a.append(lib); if (edition || !bloque) c.append(a);
     if (edition) {
       const d = creer("div", "actions");
       d.append(bouton("Modifier", () => ouvrir(i)),
+        bouton(bloque ? "Débloquer" : "Bloquer", () => {
+          if (bloque) { s.debut = s.fin = ""; }
+          s.bloque = !bloque; changer(); afficher();
+        }),
         bouton("Monter", () => { if (i) { data.sites.splice(i - 1, 0, data.sites.splice(i, 1)[0]); changer(); afficher(); } }),
         bouton("Supprimer", () => { if (confirm("Supprimer « " + s.nom + " » ?")) { data.sites.splice(i, 1); changer(); afficher(); } }));
       c.append(d);
@@ -138,7 +160,8 @@ function ouvrir(i) {
   courant = i;
   const s = data.sites[i] || {};
   $("fSite").reset(); $("errSite").textContent = "";
-  for (const k of ["nom", "url", "desc", "cat"]) $(k).value = s[k] || "";
+  for (const k of ["nom", "url", "desc", "cat", "debut", "fin", "msg"]) $(k).value = s[k] || "";
+  $("bloque").checked = !!s.bloque;
   $("dSite").showModal();
 }
 
@@ -157,8 +180,12 @@ async function reduire(fichier) {
 $("fSite").onsubmit = async e => {
   e.preventDefault();
   if (!/^https?:\/\//i.test($("url").value)) return $("errSite").textContent = "L’adresse doit commencer par https://";
+  const debut = $("debut").value, fin = $("fin").value;
+  if (debut && !fin) return $("errSite").textContent = "Indiquez la date de fin du blocage.";
+  if (debut && fin <= debut) return $("errSite").textContent = "La fin doit être après le début.";
   const s = { ...data.sites[courant] };
-  for (const k of ["nom", "url", "desc", "cat"]) s[k] = $(k).value.trim();
+  for (const k of ["nom", "url", "desc", "cat", "debut", "fin", "msg"]) s[k] = $(k).value.trim();
+  s.bloque = $("bloque").checked;
   try {
     if ($("sansImg").checked) s.img = "";
     if ($("img").files[0]) s.img = await reduire($("img").files[0]);
@@ -214,6 +241,8 @@ $("bQuit").onclick = () => location.reload();
 window.onbeforeunload = e => { if (modifie) e.preventDefault(); };
 
 charger();
+/* Actualise les blocages chaque minute (page visible) */
+setInterval(() => { if (!admin && !document.hidden) charger(); }, 60000);
 </script>
 </body>
 </html>
